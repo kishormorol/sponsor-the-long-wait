@@ -20,6 +20,7 @@ logistic model (exportable to JSON and run in the browser) and LightGBM (an uppe
 import argparse
 import json
 import re
+from functools import lru_cache
 from pathlib import Path
 
 import numpy as np
@@ -79,10 +80,11 @@ def dense_features(df: pd.DataFrame) -> tuple[np.ndarray, list[str]]:
 
 
 def hashed_text(df: pd.DataFrame) -> np.ndarray:
+    token_hash = lru_cache(maxsize=8192)(fnv1a)
     X = np.zeros((len(df), N_HASH), np.float32)
     for i, t in enumerate(df["Description"].fillna("")):
         for tok in tokens(t):
-            X[i, fnv1a(tok) % N_HASH] = 1.0
+            X[i, token_hash(tok) % N_HASH] = 1.0
     return X
 
 
